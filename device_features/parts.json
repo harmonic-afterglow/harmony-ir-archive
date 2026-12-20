@@ -1,7 +1,7 @@
 {
   "source": "device_features_raw.jsonl.gz",
-  "uncompressed_sha256": "70f19efa778219544b676901a983a4d5e0cdc70df00976a5da74850694922122",
-  "lines": 276236,
+  "uncompressed_sha256": "82eabf5e0174a2f11430fb0b5fb73c39091141f1206d985834fd88c2120e32f8",
+  "lines": 278220,
   "parts": [
     {
       "file": "device_features/device_features_raw.part-01.jsonl.gz",
@@ -29,27 +29,27 @@
     },
     {
       "file": "device_features/device_features_raw.part-04.jsonl.gz",
-      "lines": 59643,
+      "lines": 58125,
       "first_id": 163284,
-      "last_id": 245027,
-      "uncompressed_sha256": "39e160af15b135fa00834739cfd17eac3da25f73ae635cd0789e61870573d11e",
-      "uncompressed_bytes": 1149997262
+      "last_id": 241538,
+      "uncompressed_sha256": "32d6c18238095a50fba918f23fb3dd2b4f345250083379f90053398e3e5b7206",
+      "uncompressed_bytes": 1149984103
     },
     {
       "file": "device_features/device_features_raw.part-05.jsonl.gz",
-      "lines": 54929,
-      "first_id": 245028,
-      "last_id": 523477,
-      "uncompressed_sha256": "d070f9288109af1a107323031c100b76c03fc4c556f838d733e02c3443142d09",
-      "uncompressed_bytes": 1149988737
+      "lines": 56805,
+      "first_id": 241539,
+      "last_id": 501168,
+      "uncompressed_sha256": "0d5aea5f8c323ea45afab98b449f2763562668596265039798d12e856fd1bf1d",
+      "uncompressed_bytes": 1149979289
     },
     {
       "file": "device_features/device_features_raw.part-06.jsonl.gz",
-      "lines": 260,
-      "first_id": 523478,
+      "lines": 1886,
+      "first_id": 501169,
       "last_id": 523791,
-      "uncompressed_sha256": "87fa7b3249edca7cf0fa4414dd6b60f924652421a5f12c2bc7d5fe3cab6d5f87",
-      "uncompressed_bytes": 5376963
+      "uncompressed_sha256": "a2b0af8c298ccca8e081be432b4f4730f451cd348dbef4f24eec3583e09f3bd7",
+      "uncompressed_bytes": 41989199
     }
   ]
 }

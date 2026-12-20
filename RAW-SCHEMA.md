@@ -11,10 +11,15 @@ answering.
 
 ## The assets
 
+Release `20261110` adds the 1,984 devices of global ids 220,001–222,000, which the
+first capture missed (one bad record made the service fail that whole batch). Their
+lines sit in id-window order with the rest, exactly where the original sweep would
+have put them.
+
 | file | uncompressed | compressed | lines | what |
 |---|---|---|---|---|
-| `device_features_raw.jsonl.gz` | 5,489 MB | 329 MB | 276,236 | verbatim `SimpleRestSaveDeviceAndFeatures` — the resolved device profile, its features, and its commands |
-| `catalog_raw.jsonl.gz` | 372 MB | 13 MB | 276,236 | verbatim `GetGlobalDevices` — one catalogue row per device |
+| `device_features_raw.jsonl.gz` | 5,524 MB | 331 MB | 278,220 | verbatim `SimpleRestSaveDeviceAndFeatures` — the resolved device profile, its features, and its commands |
+| `catalog_raw.jsonl.gz` | 375 MB | 14 MB | 278,220 | verbatim `GetGlobalDevices` — one catalogue row per device |
 | `AllProtocols.json.gz` | 2.3 MB | 66 KB | — | all 684 of Logitech's IR protocol definitions |
 | `SHA256SUMS` | — | — | — | checksums of the three files above, as uploaded |
 
@@ -43,7 +48,7 @@ Both `.jsonl` files are **one JSON object per line**, so they stream — you nev
 | `features` | the `DeviceFeatures` objects — 42 distinct fields across five types |
 | `commands` | the device's commands — 12 fields each |
 
-This capture holds **exactly one line per device**, 276,236 lines with 276,236
+This capture holds **exactly one line per device**, 278,220 lines with 278,220
 distinct ids. The crawler appends and can retry, so a consumer written against it
 should still prefer the last `ok: true` record for an id, but no deduplication is
 needed for this file.
@@ -55,9 +60,10 @@ Timing lives here: `InterKeyDelay`, `InterDeviceDelay`, `HoldInterKeyDelay`,
 and the four `Default*` twins. Identity lives here too — `Manufacturer`, `Model`,
 `Name`, `DeviceType`, `DeviceTypeDisplayName`, `Transport`, `DeviceClassification`.
 
-Twelve fields are null on every device sampled: `ActivityIds`, `AutoDetectedDevice`,
+Ten fields are null on every device: `ActivityIds`, `AutoDetectedDevice`,
 `BTAddress`, `DecodedEdid`, `EncodedEdid`, `GroupName`, `ParentDeviceId`, `PictureId`,
-`RegionalCharset`, `RegisterSection`, `RenewSection`, `Tokens`. `DeviceAddedDate` is
+`RegionalCharset`, `Tokens`. Two more, `RegisterSection` and `RenewSection`, are null
+on all but 734 devices. `DeviceAddedDate` is
 the timestamp of **our** attach, not anything about the device.
 
 ### `features` — five types
@@ -69,37 +75,51 @@ Each entry is identified by the part of `__type` before the colon.
 | `PowerFeature` | every device | `PowerTypeId` (1 discrete, 2 toggle, 3 none, 0 unknown), the on/off/toggle/reset action lists, `PowerOnDelay`, `ConnectedAppPowerOnDelay` |
 | `InputFeature` | every device | `Inputs[]` (name, actions, `PortTypes`, `InputOrder`), `NextActions`, `PreviousActions`, `InputType`, `InputDelay` |
 | `ChannelTuningFeature` | every device | `FixedDigits`, `StartActions`, `FinishActions`, `GreaterTenActions`, `GreaterHundredActions` |
-| `InternalStateFeature` | 15,689 devices | `StateName` and `StateValues[]` — the **declarations** behind every `IRDevAction`: which states exist, their legal values, and the actions that reach each one. 947 distinct state names |
-| `OutputFeature` | 11,185 devices | `Outputs[]` — physical output jacks, named and typed. **No output on any device carries an action**, so there is nothing to send |
+| `InternalStateFeature` | 15,809 devices | `StateName` and `StateValues[]` — the **declarations** behind every `IRDevAction`: which states exist, their legal values, and the actions that reach each one. 948 distinct state names |
+| `OutputFeature` | 11,251 devices | `Outputs[]` — physical output jacks, named and typed. **No output on any device carries an action**, so there is nothing to send |
 
 ### Action lists
 
 Every actionable field is an array of action objects, typed by `__type`. Four kinds
-cover the entire catalogue:
+cover the entire catalogue. Counted over every action list at every level (a
+feature's own `…Actions`, `Inputs[].Actions` and `StateValues[].Actions`):
 
 | `__type` | count | fields |
 |---|---|---|
-| `IRPressAction` | 1,327,422 | `IRCommandName`, `Duration` (null on all but 18,093) |
-| `IRDevAction` | 212,173 | `StateName`, `StateValue` — a state transition, not a transmission |
-| `IRDelayAction` | 79,886 | `Delay` — **note the field is `Delay`, not `Duration`** |
-| `IRHoldAction` | 45 | `IRCommandName`; its `Duration` is always null |
+| `IRPressAction` | 1,469,913 | `IRCommandName`, `Duration` (null on all but 19,038, and 0 on 7,982 of those) |
+| `IRDevAction` | 217,360 | `StateName`, `StateValue` — a state transition, not a transmission |
+| `IRDelayAction` | 87,837 | `Delay` — **note the field is `Delay`, not `Duration`** |
+| `IRHoldAction` | 54 | `IRCommandName`; its `Duration` is always null |
 
-**`Order` is authoritative, not array position.** About 0.4% of action lists arrive
-with their entries out of order — most often a two-press `PowerToggleActions` that
-serialises as `[2, 1]`. Sort by `Order` before executing, or you will send the
-sequence backwards. (`InputOrder` on `Inputs[]`, by contrast, never disagrees with
-array position.)
+**`Order` is authoritative, not array position.** About 5% of action lists arrive
+with their entries out of order — most often a two-step sequence that serialises as
+`[2, 1]`. How often depends on where the list sits:
+
+| list | lists | out of order |
+|---|---|---|
+| a feature's own `…Actions` (power, input, channel, state) | 509,685 | 3,955 (0.8%) |
+| an input's `Inputs[].Actions` | 685,859 | 56,463 (8.2%) |
+| a state value's `StateValues[].Actions` | 83,356 | 5,283 (6.3%) |
+
+Sort by `Order` before executing, or you will send the sequence backwards.
+(`InputOrder` on `Inputs[]`, by contrast, never disagrees with array position.)
+
+The curated archive has already done this: every action list in it, at every level,
+was sorted on `Order` before it was written (`54-publish/device_control.py`,
+`actions()`), and a press with a 0 ms `Duration` is published as a bare press, the
+same as a null one. Checked 2026-10-03 against all 64,978 out-of-order lists then in
+the capture; the 1,984 devices added on 2026-11-10 went through the same code.
 
 ## Work already done — don't redo it
 
-These were checked device by device across all 276,236 devices. They are recorded
+These were checked device by device across all 278,220 devices. They are recorded
 here so nobody has to re-derive them.
 
 **Constant across the entire catalogue:**
 
 - `HoldInterKeyDelay` — 100 on every device
 - `HoldMinRepeats` — 0 on every device
-- `PressDuration` on every input — 0 on all 1,089,512
+- `PressDuration` on every input — 0 on all 1,097,625
 - `IsPowerAlwaysOn` — true on 0 devices
 
 **Exact duplicates of another field:**
@@ -111,7 +131,8 @@ here so nobody has to re-derive them.
 - `DefaultPowerOnDelay` = `PowerOnDelay`, with absent read as 0
 
 **Undecoded, and left as opaque integers:** `InputType` (0–6) and the `Attributes`
-array on each input's `PortTypes` (`[1]`, `[2]`, `[3]`, `[1,8]`). Their meaning is
+array on each input's `PortTypes` (24 distinct combinations, such as `[1]`, `[2]`,
+`[3]`, `[1,8]`). Their meaning is
 not known; the archive passes the first through unchanged and drops the second rather
 than guess.
 

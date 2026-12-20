@@ -4,7 +4,7 @@
     python3 build_api.py
     python3 build_api.py --stamp      only the manifest's build id, for files already built
 
-The capture is one stream of 276,236 records; an application looking up one device should
+The capture is one stream of 278,220 records; an application looking up one device should
 not have to fetch it all. This writes small JSON files any static host can serve - GitHub
 Pages, raw.githubusercontent.com, jsDelivr - each found by its address alone:
 
@@ -20,8 +20,8 @@ Pages, raw.githubusercontent.com, jsDelivr - each found by its address alone:
     codesets/<first 3 hex>.json.gz       {codeset: [command, ...]} - shared command sets
     protocols.json                    {protocol id: definition} - all 684, verbatim
 
-A device names its command set by a hash of the set's contents, so the 276,236 devices
-share 57,799 sets. The device and code-set buckets are gzipped: as plain JSON they come to
+A device names its command set by a hash of the set's contents, so the 278,220 devices
+share 58,334 sets. The device and code-set buckets are gzipped: as plain JSON they come to
 more than a gigabyte, more than GitHub Pages publishes. Records keep Logitech's own field names and values; what is left out is
 only what says nothing about the device: nulls and empty lists, the service's bookkeeping
 (record ids, dates, account state) and the fields RAW-SCHEMA.md finds duplicated or
@@ -271,9 +271,9 @@ def main():
     write(OUT / "protocols.json", protocols)
     write(OUT / "manifest.json", {
         "api": 1,
-        "captured": "2026-09-02",
+        "captured": "2026-11-10",
         "source": "https://github.com/pickysysadmin/logitech-harmony-ir-archive/releases/tag/"
-                  "raw-2026-09-02",
+                  "20261110",
         "capture_sha256": parts["uncompressed_sha256"],
         "counts": {"devices": devices, "manufacturers": len(listing), "codesets": len(seen),
                    "commands_in_codesets": commands, "protocols": len(protocols)},
